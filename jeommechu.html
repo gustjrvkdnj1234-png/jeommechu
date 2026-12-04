@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>점메추 - 오늘 점심 뭐 먹지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 옆자리 동료가 골라주는 듯한 귀여운 말투
+   IDEA: 피크닉 깅엄 냅킨 위에 놓인 접시 하나 — 버튼 누르면 접시 위 메뉴가 휙휙 바뀌다 멈춤
+   PICTURE: 가운데 큰 흰 접시 + 음식 아이콘 + 메뉴 이름
+   COLOUR and TYPE: 버터 노랑 바탕, 민트 깅엄, 살구 포인트, 초콜릿 글씨 / Jua + Gowun Dodum
+   LAYOUT: 한 열 중앙 정렬: 제목 → 접시 → 버튼 → 모드 탭 → 설정 */
+:root{color-scheme:light dark;--bg:light-dark(#fff6dc,#2b2420);--ink:light-dark(#4a3428,#fbeedd);--mint:light-dark(#bfe8d4,#3b5a4c);--mint2:light-dark(#e3f5ec,#30473d);--peach:#ffb36b;--peach2:light-dark(#ffe1c2,#5a4030);--card:light-dark(#ffffff,#3a312b);--line:light-dark(#f0dfc0,#4d423a);--soft:light-dark(#8a6f5c,#cdb8a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.name,.btn,.tab,.pill{font-family:"Jua","Gowun Dodum",sans-serif;font-weight:400}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--peach);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:clamp(22px,5vw,48px) 16px 56px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.top{display:flex;flex-direction:column;align-items:center;gap:2px}
+h1{margin:0;font-size:clamp(44px,11vw,58px);line-height:1.05;letter-spacing:.02em}
+h1 span{display:inline-block;transform:rotate(-6deg);color:var(--peach)}
+.sub{margin:0;font-size:16px;color:var(--soft)}
+</style>
+<main class="wrap">
+  <header class="top">
+    <h1>점<span>메</span>추</h1>
+    <p class="sub">오늘 점심 고민은 여기 맡기고 가</p>
+  </header>
+
+<style>
+.napkin{width:100%;padding:26px 18px 22px;border-radius:30px;background-color:var(--mint2);background-image:repeating-linear-gradient(0deg,transparent 0 22px,color-mix(in srgb,var(--mint) 70%,transparent) 22px 44px),repeating-linear-gradient(90deg,transparent 0 22px,color-mix(in srgb,var(--mint) 70%,transparent) 22px 44px);box-shadow:0 8px 0 var(--line)}
+.plate{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:0 auto;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 10px 0 rgba(74,52,40,.12),inset 0 0 0 14px var(--card),inset 0 0 0 16px var(--line)}
+.ico{font-size:clamp(70px,22vw,104px);line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.name{font-size:clamp(28px,8vw,40px);line-height:1.1;padding:0 26px;word-break:keep-all}
+.pill{font-size:15px;background:var(--peach2);padding:2px 12px;border-radius:99px}
+.plate.shake .ico,.plate.shake .name{animation:jig .09s linear infinite}
+.plate.pop{animation:pop .3s cubic-bezier(.2,1.7,.4,1)}
+@keyframes jig{0%{transform:translateY(-3px) rotate(-4deg)}100%{transform:translateY(3px) rotate(4deg)}}
+@keyframes pop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+.kcal{font-size:15px;color:var(--soft);min-height:1.4em}
+.say{margin:16px 0 0;min-height:1.6em;font-size:17px}
+.spark{position:absolute;font-size:22px;opacity:0;pointer-events:none}
+.pop .spark{animation:sp .7s ease-out}
+.spark.a{top:8%;left:8%}.spark.b{top:12%;right:6%;animation-delay:.05s}.spark.c{bottom:10%;left:4%;animation-delay:.1s}
+@keyframes sp{0%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1)}}
+</style>
+  <section class="napkin" aria-live="polite">
+    <div class="plate" id="plate">
+      <span class="spark a">✨</span><span class="spark b">✨</span><span class="spark c">✨</span>
+      <div class="ico" id="ico">🍽️</div>
+      <div class="name" id="name">뭐 먹지?</div>
+      <span class="pill" id="pill">대기 중</span>
+      <div class="kcal" id="kcal"></div>
+    </div>
+    <p class="say" id="say">아래 버튼 꾹 눌러줘</p>
+  </section>
+
+<style>
+.btn{width:100%;font-size:30px;padding:14px;border:0;border-radius:22px;background:var(--peach);color:#4a3428;box-shadow:0 7px 0 #e08a3c;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 2px 0 #e08a3c}
+.btn:disabled{opacity:.75;cursor:wait}
+.row{display:flex;gap:10px;width:100%}
+.ghost{flex:1;min-height:46px;border:2px solid var(--line);background:var(--card);border-radius:16px;font-size:15px;padding:8px}
+.ghost:disabled{opacity:.45;cursor:default}
+.status{margin:-6px 0 -8px;font-size:15px;font-weight:700}
+.copybox{width:100%;margin-top:-10px}.copybox textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px;font-size:16px;background:var(--card);resize:none}
+.count{font-size:15px;color:var(--soft);margin:-6px 0 0;min-height:1.5em}
+</style>
+  <p class="status" id="status"></p>
+  <button class="btn" id="go">골라줘!</button>
+  <div class="row">
+    <button class="ghost" id="nope" disabled>이건 별로 (빼고 다시)</button>
+    <button class="ghost" id="copy" disabled>단톡방에 복사</button>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="copybox" id="copyBox" hidden><textarea id="copyTxt" rows="2" readonly aria-label="복사할 문장"></textarea></div>
+
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;background:var(--peach2);padding:6px;border-radius:20px}
+.tab{min-height:46px;border:0;border-radius:15px;background:transparent;font-size:19px}
+.tab[aria-selected=true]{background:var(--card);box-shadow:0 3px 0 var(--line)}
+.panel{width:100%;background:var(--card);border-radius:22px;padding:18px;text-align:left;box-shadow:0 5px 0 var(--line)}
+.panel h2{margin:0 0 4px;font-size:20px}
+.panel p.hint{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mini{min-height:36px;border:0;border-radius:10px;padding:4px 10px;margin-left:6px;background:var(--peach2);font-size:14px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:5px;border:2px solid var(--line);background:var(--card);vertical-align:-2px}.dot.on{background:#5cc497;border-color:#5cc497}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cat{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px;border-radius:14px;border:2px dashed var(--line);background:var(--card);color:var(--soft);font-size:16px;text-align:left;transition:background .15s}
+.cat b{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:8px;border:2px solid var(--line);font-size:14px;color:#fff}
+.cat small{margin-left:auto;font-size:13px;opacity:.7}
+.cat[aria-pressed=true]{background:#5cc497;border:2px solid #4aae83;color:#fff;font-weight:700}
+.cat[aria-pressed=true] b{background:#fff;border-color:#fff;color:#3a9a70}
+.cat[aria-pressed=false]{text-decoration:line-through}
+.chip{min-height:42px;padding:6px 14px;border-radius:99px;border:2px solid var(--line);background:transparent;font-size:15px}
+.chip[aria-pressed=true]{background:var(--mint);border-color:var(--mint)}
+.chip.x::after{content:" ✕";opacity:.6}
+.empty{font-size:14px;color:var(--soft);margin:0}
+.add{display:flex;gap:8px;margin-bottom:12px}
+.add input{flex:1;min-height:46px;border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-size:16px;background:var(--bg)}
+.add button{min-height:46px;border:0;border-radius:14px;padding:0 18px;background:var(--mint);font-family:"Jua",sans-serif;font-size:17px}
+.sep{height:14px}
+.foot{font-size:13px;color:var(--soft);margin:4px 0 0}
+[hidden]{display:none!important}
+</style>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tAll" aria-selected="true">아무거나 괜찮아</button>
+    <button class="tab" role="tab" id="tPick" aria-selected="false">후보 정할래</button>
+  </div>
+
+  <section class="panel" id="pAll">
+    <div class="head"><h2>땡기는 종류</h2><span><button class="mini" id="allOn">전체 켜기</button><button class="mini" id="allOff">전체 끄기</button></span></div>
+    <p class="hint"><span class="dot on"></span> 초록 = 여기서 골라요 &nbsp; <span class="dot"></span> 흰색 = 안 골라요</p>
+    <div class="cats" id="cats"></div>
+    <div class="sep"></div>
+    <h2>오늘은 빼줘</h2>
+    <p class="hint">눌러서 다시 넣을 수 있어</p>
+    <div class="chips" id="outs"></div>
+  </section>
+
+  <section class="panel" id="pPick" hidden>
+    <h2>이 중에서만 골라줘</h2>
+    <p class="hint">2개 이상 넣으면 이 후보들 안에서만 나와</p>
+    <form class="add" id="addForm">
+      <input id="addIn" maxlength="14" placeholder="예: 마라탕" aria-label="후보 메뉴 입력" autocomplete="off">
+      <button type="submit">추가</button>
+    </form>
+    <div class="chips" id="picks"></div>
+    <div class="sep"></div>
+    <p class="hint">빠르게 넣기</p>
+    <div class="chips" id="quick"></div>
+  </section>
+
+  <p class="foot">식당은 안 골라줘. 메뉴만! 결정은 네 몫이야.<br>칼로리는 1인분 기준 대략적인 예상치라 가게마다 꽤 달라요.</p>
+</main>
+
+<script>
+{
+const DATA={
+ "한식":[["뚝배기불고기","🥩",600],["버섯불고기","🍄",600],["오삼불고기","🦑",750],["닭한마리(1인분)","🐔",700],["순대볶음","🌶️",700],["곱창전골(1인분)","🍲",750],["소머리국밥","🍲",550],["내장탕","🍲",550],["꼬리곰탕","🥣",600],["굴국밥","🦪",450],["매생이굴국밥","🦪",450],["재첩국 정식","🥣",400],["시래기국밥","🥬",400],["우거지해장국","🥬",450],["김치말이국수","🍜",500],["열무국수","🍜",450],["메밀전병+국수","🥞",650],["보리밥 정식","🍚",600],["산채비빔밥","🥬",550],["멍게비빔밥","🍚",550],["꼬막비빔밥","🍚",600],["연어비빔밥","🍣",600],["스팸김치볶음밥","🍳",800],["불닭볶음밥","🌶️",750],["간장계란밥","🍳",550],["떡국","🥣",600],["만둣국","🥟",600],["전주식 콩나물국밥","🍲",450],["코다리냉면","🍜",650],["물회","🐟",450],["김치찌개 정식","🥘",550],["차돌된장찌개","🍲",550],["동태찌개","🐟",450],["고추장찌개","🌶️",500],["두루치기","🐷",700],["코다리조림 정식","🐟",600],["생선구이 정식","🐟",600],["제육쌈밥","🥬",750],["우렁쌈밥","🥬",600],["한식뷔페","🍱",800],["소고기국밥","🍲",550],["선지해장국","🍲",500],["북엇국 정식","🥣",400],["황태해장국","🥣",400],["알탕","🐟",450],["대구탕","🐟",450],["닭개장","🐔",500],["부추전+막국수","🥞",700],["막국수","🍜",500],["들깨칼국수","🍜",650],["바지락칼국수","🍜",600],["닭칼국수","🍜",650],["콩국수","🥣",550],["밀면","🍜",550],["냉면+만두","🥟",800],["순두부 정식","🍲",550],["비빔밥 정식","🍚",650],["낙지덮밥","🐙",650],["오징어덮밥","🦑",650],["제육덮밥","🐷",750],["참치김치덮밥","🍚",650],["불백 정식","🥩",750],["김치볶음밥+계란","🍳",700],["닭곰탕","🐔",500],["육회덮밥","🥩",600],["김치찌개","🥘",450],["된장찌개","🍲",400],["순두부찌개","🍲",450],["부대찌개","🥘",650],["청국장","🍲",420],["비지찌개","🍲",450],["김치찜","🥘",650],["제육볶음","🐷",750],["오징어볶음","🦑",650],["낙지볶음","🐙",600],["쭈꾸미볶음","🐙",650],["비빔밥","🍚",600],["돌솥비빔밥","🍚",650],["육회비빔밥","🍚",650],["불고기","🥩",650],["불고기덮밥","🍚",700],["떡갈비 정식","🍖",750],["갈비찜 정식","🍖",800],["백반","🍚",650],["고등어구이 정식","🐟",650],["갈치조림 정식","🐟",600],["쌈밥","🥬",650],["보쌈 정식","🥬",800],["족발 정식","🐷",900],["닭갈비","🐔",750],["닭볶음탕","🐔",700],["찜닭","🐔",800],["삼계탕","🐓",900],["국밥","🍲",550],["순대국","🍲",650],["돼지국밥","🍲",650],["콩나물국밥","🍲",400],["뼈해장국","🦴",700],["감자탕","🥔",750],["갈비탕","🍖",550],["설렁탕","🥣",500],["곰탕","🥣",500],["육개장","🌶️",500],["동태탕","🐟",450],["추어탕","🍲",500],["물냉면","🍜",550],["비빔냉면","🍜",600],["칼국수","🍜",600],["수제비","🥣",550],["김치볶음밥","🍳",650]],
+ "중식":[["볶음짬뽕","🌶️",800],["백짬뽕","🍜",700],["유산슬밥","🦐",650],["류산슬덮밥","🦐",650],["양장피(1인분)","🥗",550],["군만두+짜장","🥟",950],["마라탕면","🌶️",750],["꿔바로우 덮밥","🍖",850],["삼선짬뽕","🦐",700],["차돌짬뽕","🌶️",750],["굴짬뽕","🦪",650],["새우볶음밥","🍤",750],["쟁반짜장(1인분)","🍜",850],["사천짜장","🌶️",800],["짜장면+탕수육 세트","🍜",1100],["깐풍기 덮밥","🍗",800],["팔보채밥","🦐",650],["마라반","🌶️",750],["짜장면","🍜",750],["간짜장","🍜",800],["짬뽕","🌶️",700],["짬뽕밥","🌶️",700],["볶음밥","🍛",750],["짜장밥","🍛",750],["잡채밥","🍚",750],["마파두부밥","🍚",650],["고추잡채밥","🍚",700],["유린기 덮밥","🍗",750],["탕수육(1인분)","🍖",650],["꿔바로우(1인분)","🍖",700],["울면","🍜",600],["우육면","🍜",600],["토마토달걀볶음밥","🍅",600],["마라탕","🌶️",700],["마라샹궈","🌶️",900],["딤섬","🥟",500]],
+ "일식":[["냉라멘","🍜",600],["미소라멘","🍜",750],["마제소바","🥢",800],["나베야키우동","🍲",600],["오니기리 세트","🍙",500],["타코야키+우동","🐙",750],["치즈카츠동","🧀",1000],["고로케 정식","🍱",800],["장어 정식","🍱",850],["모둠초밥(12피스)","🍣",650],["로스카츠 정식","🍱",900],["히레카츠 정식","🍱",800],["규카츠","🥩",850],["치킨가라아게 정식","🍗",850],["사바미소 정식","🐟",650],["연어 스테이크 정식","🐟",650],["냉우동","🍜",450],["붓카케우동","🍜",500],["카레우동","🍛",650],["츠케멘","🍜",800],["탄탄멘","🌶️",750],["부타동","🍚",800],["스테이크동","🥩",800],["유부초밥","🍣",450],["돈카츠","🍱",900],["치즈돈카츠","🧀",1000],["초밥(10피스)","🍣",550],["연어덮밥","🍣",650],["회덮밥","🐟",550],["장어덮밥","🍱",800],["규동","🍚",750],["가츠동","🍱",950],["오야코동","🍳",700],["텐동","🍤",900],["에비동","🍤",850],["차슈동","🍚",800],["돈코츠 라멘","🍜",800],["쇼유 라멘","🍜",650],["우동","🍜",450],["냉모밀","🥢",450],["야끼소바","🥢",650],["카레라이스","🍛",700],["카츠카레","🍛",1000],["오코노미야키","🥞",600]],
+ "양식":[["뇨끼","🍝",750],["라자냐","🧀",800],["미트볼 스파게티","🍝",850],["오일 파스타","🍝",650],["매운 크림파스타","🌶️",900],["돈가스 오므라이스","🍳",1000],["하이라이스","🍛",700],["치킨 브리또볼","🌯",700],["콥 샐러드","🥗",550],["브런치 플레이트","🍳",750],["베이글 샌드위치","🥯",550],["핫도그 세트","🌭",700],["피시앤칩스","🐟",900],["봉골레 파스타","🍝",600],["까르보나라","🍝",900],["감바스+빵","🦐",750],["필리 치즈스테이크","🥪",800],["클럽 샌드위치","🥪",650],["치킨버거 세트","🍔",1000],["바질 페스토 파스타","🍝",700],["치킨 스테이크","🍗",650],["쉬림프 리조또","🦐",700],["토마토 파스타","🍝",650],["크림 파스타","🍝",900],["로제 파스타","🍝",800],["알리오올리오","🍝",600],["리조또","🧀",700],["그라탕","🧀",750],["피자(2조각)","🍕",550],["햄버거 세트","🍔",1100],["수제버거","🍔",900],["스테이크","🥩",700],["함박스테이크","🍖",750],["오므라이스","🍳",750],["생선까스","🐟",750],["치킨까스","🍗",850],["샌드위치","🥪",500],["필라프","🍛",650]],
+ "분식":[["즉석떡볶이(1인분)","🌶️",750],["기름떡볶이","🌶️",550],["모둠 분식(떡튀순)","🍢",1000],["김말이+떡볶이","🌶️",700],["마약김밥","🍙",400],["꼬마김밥 세트","🍙",450],["칼국수+김밥","🍜",900],["오므라이스(분식)","🍳",700],["제육덮밥(분식)","🐷",750],["냉라면","🍜",500],["돈가스 김밥","🍙",650],["치즈김밥","🍙",550],["떡만두국","🥟",600],["김치우동","🍜",500],["떡볶이+김밥 세트","🌶️",900],["부산어묵우동","🍢",500],["치즈라볶이","🧀",800],["쫄볶이","🌶️",650],["떡볶이","🌶️",500],["로제떡볶이","🍝",700],["라볶이","🍜",700],["김밥","🍙",450],["참치김밥","🍙",550],["라면","🍜",500],["쫄면","🥢",600],["비빔국수","🥢",550],["잔치국수","🍜",450],["순대","🌭",400],["만두","🥟",450],["튀김 모둠","🍤",550],["컵밥","🍚",650],["주먹밥","🍙",350],["어묵탕","🍢",300]],
+ "아시안":[["반쎄오","🥞",600],["짜조+쌀국수","🍜",750],["하노이식 분짜","🥢",650],["라크사","🍜",700],["싱가포르 커리 누들","🍛",750],["치킨 비리야니","🍛",800],["팔락 파니르+난","🍛",800],["나시르막","🍚",750],["락사 볶음밥","🍳",700],["타이 그린커리","🍛",700],["양지 쌀국수","🍜",500],["소고기 쌀국수","🍜",550],["팟씨유","🍜",700],["카오만가이","🍗",650],["뿌팟퐁커리","🦀",800],["버터치킨 커리","🍛",850],["마라 쌀국수","🌶️",600],["부타 덮밥","🍚",750],["쌀국수","🍜",500],["분짜","🥢",600],["반미","🥖",500],["월남쌈","🥬",400],["팟타이","🍤",700],["카오팟","🍳",650],["팟카파오 덮밥","🍳",650],["똠얌꿍+밥","🦐",550],["나시고랭","🍳",700],["미고랭","🍜",700],["인도 커리+난","🍛",900],["케밥","🥙",700],["타코","🌮",600],["부리또","🌯",850],["퀘사디아","🧀",750]],
+ "고기·튀김":[["대패삼겹 정식","🥓",850],["목살 스테이크 정식","🥩",800],["떡갈비 덮밥","🍖",750],["닭다리살 덮밥","🍗",750],["치킨텐더 세트","🍗",900],["양념치킨 덮밥","🍗",900],["닭강정+주먹밥","🍗",850],["바베큐 플레이트","🍖",1000],["가라아게 덮밥","🍗",850],["불고기버거 세트","🍔",1000],["삼겹살 정식","🥓",950],["돼지갈비 정식","🍖",850],["LA갈비 정식","🍖",850],["치킨(반 마리)","🍗",1000],["순살치킨 덮밥","🍗",850],["치킨마요 덮밥","🍗",800],["닭강정 컵밥","🍗",800],["돈가스 정식","🍱",900]],
+ "가볍게":[["리코타 샐러드","🧀",400],["연어 샐러드","🍣",450],["훈제오리 샐러드","🥗",450],["샐러드 파스타","🥗",500],["쌀국수 샐러드","🥢",400],["단백질 쉐이크+바나나","🍌",350],["콩국물+삶은계란","🥚",400],["편의점 샐러드+삼각김밥","🍙",550],["두부 스테이크","🥢",400],["현미밥 도시락","🍱",500],["연어 포케","🍣",550],["닭가슴살 샌드위치","🥪",450],["단호박 샐러드","🎃",350],["두부면 비빔","🥢",350],["곤약 비빔면","🥢",250],["오트밀 볼","🥣",350],["고구마+계란","🍠",350],["샐러드 랩","🌯",450],["샐러드","🥗",350],["닭가슴살 샐러드","🥗",400],["포케","🥗",550],["그릭요거트볼","🥣",400],["닭가슴살 도시락","🍱",450],["두부 샐러드","🥗",350],["토스트","🍞",550],["삼각김밥+컵라면","🍙",650],["편의점 도시락","🍱",750]]
+};
+const ALL={};for(const c in DATA)for(const[m,e,k]of DATA[c])if(!ALL[m])ALL[m]={e,c,k};
+const KEYS=[["찌개","🥘"],["탕","🍲"],["국","🍲"],["면","🍜"],["국수","🍜"],["밥","🍚"],["덮밥","🍚"],["카레","🍛"],["커리","🍛"],["피자","🍕"],["버거","🍔"],["치킨","🍗"],["닭","🐔"],["초밥","🍣"],["스시","🍣"],["회","🐟"],["고기","🥩"],["삼겹","🥓"],["샐러드","🥗"],["샌드","🥪"],["빵","🥐"],["떡","🍡"],["만두","🥟"],["파스타","🍝"],["마라","🌶️"],["돈까스","🍱"],["돈가스","🍱"],["도시락","🍱"],["죽","🥣"],["편의점","🏪"],["굶","💨"]];
+const iconOf=m=>ALL[m]?ALL[m].e:((KEYS.find(([k])=>m.includes(k))||[,"🍽️"])[1]);
+const LINES=["이거 먹으면 오후도 버틸 수 있어","고민 끝! 이제 가기만 하면 돼","오늘의 운명 메뉴 당첨","칼로리는 내일의 내가 책임질게","이건 너를 위한 메뉴야","단톡방에 던지면 다들 좋다 할걸","탁월한 선택이야 (내가 골랐지만)","배에서 박수 소리 들린다"];
+const MOCK=["","","또 돌려? 메뉴는 죄가 없어","세 번째면 결정장애 인정이야","그냥 처음 거 먹자…","버튼 닳겠다","점심시간 줄어드는 중"];
+const QUICK=["김치찌개","돈카츠","마라탕","햄버거","쌀국수","김밥","파스타","국밥","편의점 도시락"];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const on=new Set(Object.keys(DATA)),out=new Set();
+let picks=store.get("jmc-picks",["김치찌개","돈카츠","마라탕"]);
+let mode="all",spins=0,cur=null,busy=false;
+
+const pool=()=>{
+  if(mode==="pick")return picks.map(m=>({m,c:"내 후보",e:iconOf(m),k:ALL[m]?ALL[m].k:null}));
+  const a=[];for(const c of on)for(const[m,e,k]of DATA[c])if(!out.has(m)&&!a.some(x=>x.m===m))a.push({m,c,e,k});return a;
+};
+function status(){
+  const n=pool().length;
+  $("status").textContent=mode==="pick"?(n<2?"후보를 2개 이상 넣어줘":`후보 ${n}개 중에서만 골라요`):`지금 메뉴 ${n}개 중에서 골라요`;
+}
+function drawCats(){$("cats").innerHTML=Object.keys(DATA).map(c=>`<button class="cat" data-c="${esc(c)}" aria-pressed="${on.has(c)}"><b>${on.has(c)?"✓":""}</b>${esc(c)} <small>${DATA[c].length}</small></button>`).join("");status()}
+function drawOuts(){$("outs").innerHTML=out.size?[...out].map(m=>`<button class="chip x" data-m="${esc(m)}">${iconOf(m)} ${esc(m)}</button>`).join(""):`<p class="empty">아직 없어. 별로인 메뉴 나오면 '빼고 다시' 눌러</p>`;status()}
+function drawPicks(){
+  $("picks").innerHTML=picks.length?picks.map((m,i)=>`<button class="chip x" data-i="${i}" aria-label="${esc(m)} 빼기">${iconOf(m)} ${esc(m)}</button>`).join(""):`<p class="empty">후보가 비었어. 위에 적어서 추가해줘</p>`;
+  $("quick").innerHTML=QUICK.filter(m=>!picks.includes(m)).map(m=>`<button class="chip" data-q="${esc(m)}">+ ${esc(m)}</button>`).join("");
+  store.set("jmc-picks",picks);status();
+}
+function show(o){$("ico").textContent=o.e;$("name").textContent=o.m;$("pill").textContent=o.c;$("kcal").textContent=o.k?`약 ${o.k.toLocaleString()} kcal`:(o.c==="내 후보"?"칼로리 정보 없음":"")}
+function setBtns(dis){$("go").disabled=dis;$("copy").disabled=dis||!cur;$("nope").disabled=dis||!cur}
+function spin(){
+  const p=pool();
+  if(mode==="pick"&&p.length<2){show({e:"🤔",m:"후보 2개 이상!",c:"후보 부족"});$("say").textContent="후보를 2개 넘게 넣어줘";return}
+  if(!p.length){show({e:"🫥",m:"남은 메뉴 없음",c:"텅"});$("say").textContent=on.size?"다 뺐잖아… 굶을 거야?":"땡기는 종류를 하나 이상 켜줘";return}
+  busy=true;setBtns(true);
+  const plate=$("plate");plate.classList.remove("pop");plate.classList.add("shake");$("say").textContent="두구두구…";
+  const pick=p[Math.floor(Math.random()*p.length)];
+  let t=0,d=30,last=-1;
+  const tick=()=>{
+    let i;do{i=Math.floor(Math.random()*p.length)}while(p.length>1&&i===last);last=i;show(p[i]);
+    t+=d;d*=1.18;if(t<380)setTimeout(tick,d);else land(pick);
+  };tick();
+}
+function land(o){
+  const plate=$("plate");plate.classList.remove("shake");void plate.offsetWidth;plate.classList.add("pop");
+  show(o);cur=o;spins++;
+  $("say").textContent=LINES[Math.floor(Math.random()*LINES.length)];
+  $("count").textContent=spins>1?`${MOCK[Math.min(spins,MOCK.length-1)]} (${spins}번째)`:"";
+  busy=false;setBtns(false);$("go").textContent="다시 골라줘!";
+  $("nope").textContent=mode==="pick"?"이건 별로 (후보에서 빼기)":"이건 별로 (빼고 다시)";
+}
+function setMode(m){
+  mode=m;$("tAll").setAttribute("aria-selected",m==="all");$("tPick").setAttribute("aria-selected",m==="pick");
+  $("pAll").hidden=m!=="all";$("pPick").hidden=m!=="pick";status();
+}
+
+$("go").addEventListener("click",()=>{if(!busy)spin()});
+$("nope").addEventListener("click",()=>{
+  if(!cur||busy)return;
+  if(mode==="pick"){picks=picks.filter(x=>x!==cur.m);drawPicks()}else{out.add(cur.m);drawOuts()}
+  spin();
+});
+$("copy").addEventListener("click",async()=>{
+  if(!cur)return;
+  const txt=`오늘 점심 ${cur.m} ${cur.e} 어때요? (점메추가 골라줌)`;
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const ta=document.createElement("textarea");ta.value=txt;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand("copy");ta.remove()}catch(e){}}
+  if(ok){$("copy").textContent="복사 완료!";$("copyBox").hidden=true}
+  else{$("copyBox").hidden=false;$("copyTxt").value=txt;$("copyTxt").focus();$("copyTxt").select();$("copy").textContent="아래 글 길게 눌러 복사"}
+  setTimeout(()=>{$("copy").textContent="단톡방에 복사"},1800);
+});
+$("tAll").addEventListener("click",()=>setMode("all"));
+$("tPick").addEventListener("click",()=>setMode("pick"));
+$("cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c;if(on.has(c))on.delete(c);else on.add(c);drawCats()});
+$("allOn").addEventListener("click",()=>{Object.keys(DATA).forEach(c=>on.add(c));drawCats()});
+$("allOff").addEventListener("click",()=>{on.clear();drawCats()});
+$("outs").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;out.delete(b.dataset.m);drawOuts()});
+$("picks").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;picks.splice(+b.dataset.i,1);drawPicks()});
+$("quick").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;if(!picks.includes(b.dataset.q))picks.push(b.dataset.q);drawPicks()});
+$("addForm").addEventListener("submit",e=>{
+  e.preventDefault();const v=$("addIn").value.trim();
+  if(v&&!picks.includes(v)){picks.push(v);drawPicks()}
+  $("addIn").value="";$("addIn").focus();
+});
+
+drawCats();drawOuts();drawPicks();
+}
+</script>
+</body>
+</html>
